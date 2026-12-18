@@ -232,8 +232,7 @@ function createPinMarker(pin: Pin): Marker | null {
   .bindTooltip(tooltipContent, tooltipOptions)
 
   marker.on('click', () => {
-    window.umami?.track('pin-click', {
-      id: pin.id,
+    window.umami?.track('Pin clicked', {
       title: i18nDb(pin.title),
       typology: i18nDb(pin.typology),
       category: i18nDb(pin.category),
