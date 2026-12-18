@@ -232,7 +232,17 @@ function createPinMarker(pin: Pin): Marker | null {
   .bindTooltip(tooltipContent, tooltipOptions)
 
   marker.on('click', () => {
-    window.umami?.track('Pin clicked', {
+    const typologyName = i18nDb(pin.typology, 'en') || String(pin.typology_id)
+    const typologySlug = typologyName
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+    const eventName = `pin-click-${typologySlug}`.slice(0, 50)
+
+    window.umami?.track(eventName, {
+      id: pin.id,
       title: i18nDb(pin.title),
       typology: i18nDb(pin.typology),
       category: i18nDb(pin.category),
