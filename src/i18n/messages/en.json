@@ -313,7 +313,15 @@
 		"failed_add_resource": "Failed to add resource",
 		"failed_delete_resource": "Failed to delete resource",
 		"failed_edit_resource": "Failed to edit resource",
-		"failed_get_networks": "Failed to get networks"
+		"failed_get_networks": "Failed to get networks",
+		"back_to_map": "Back to map",
+		"share": "Share",
+		"copy_link": "Copy link",
+		"link_copied": "Link copied",
+		"location_heading": "Location",
+		"related_title": "Related resources",
+		"view_details": "View details",
+    "detail_heading": "Details"
 	},
 	"days": {
 		"sunday": "Sunday",

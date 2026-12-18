@@ -34,6 +34,9 @@ export type FullResource = Pick<PinRow, 'id' | 'title' | 'description'> & {
   typology_id?: TypologyRow['id'] | null
   characteristics?: CategoryRow['name'] | null
   characteristics_ids?: string[]
+  characteristics_list?: { id: string; name: CategoryRow['name'] }[]
+  color?: string | null
+  icon?: string | null
   location: LocationRow['name']
   coordinates: GeoJsonPoint
   access?: LocationRow['access']

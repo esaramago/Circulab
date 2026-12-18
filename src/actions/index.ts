@@ -6,7 +6,7 @@ import { updatePassword } from './auth/updatePassword'
 import { sendOtp } from './auth/sendOtp'
 import { verifyOtp } from './auth/verifyOtp'
 import { getSession } from './auth/getSession'
-import { getPins, addResource, getResources, getResource, getFullResources, deleteResource, editResource, getNetworks } from './resources'
+import { getPins, addResource, getResources, getResource, getFullResources, deleteResource, editResource, getNetworks, getRelatedResources } from './resources'
 import { addCategory, updateCategory, deleteCategory, getCategories, getCategoryById } from './categories'
 import { updateTypology, getTypologies, getTypologyById } from './typologies'
 import { submitContact } from './contact'
@@ -35,6 +35,7 @@ export const server = {
   deleteResource,
   editResource,
   getNetworks,
+  getRelatedResources,
   addCategory,
   updateCategory,
   deleteCategory,

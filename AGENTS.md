@@ -16,27 +16,10 @@ The [README](README.md) provides more context and instructions.
 ## Coding conventions
 - Keep changes scoped to the request: avoid broad refactors or unrelated files.
 
-## Stack
-- **PNPM**: For package management.
-- **Node.js**: Use the latest LTS version.
-- **TypeScript**: Use the latest version.
-- **Astro**: is the meta-framework in SSR mode.
-- **Vue**: For the specific components and interactivity.
-- **WebAwesome**: Is the library for the generic components.
-- **Supabase**: For the database and storage.
-- **Leaflet**: For the maps.
-- **Paraglide**: For the internationalization.
-- **Nanostores**: For the state management.
-- **PWA**: It is a Progressive Web App
-- **Docker**: For the development environment.
-- **Coolify**: For the hosting.
-
 ## Components
 ### WebAwesome
 Allways use WebAwesome components when possible.
-- Read `/node_modules/@awesome.me/webawesome/dist/skills/webawesome/SKILL.md`
-- Apply the webawesome rules to the project.
-- Do not try to guess the webawesome rules when you are not sure.
+- Do not try to guess the webawesome rules when you are not sure. Read the skill
 ### Vue
 - Only create Vue components when WebAwesome is not enough.
 - Use Vue components for the specific features.

@@ -167,7 +167,14 @@ async function handleDelete() {
           :show-networks="false"
         />
 
-        <Grid v-if="isCanEdit || isCanDelete" slot="footer" justify="end" gap="s">
+        <Grid slot="footer" justify="end" gap="s" wrap>
+          <wa-button
+            size="s"
+            appearance="outlined"
+            :href="localizeHref(`/recursos/${resource.id}`)"
+          >
+            {{ m['resources.view_details']() }}
+          </wa-button>
           <wa-button
             v-if="isCanEdit"
             size="s"

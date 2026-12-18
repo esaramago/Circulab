@@ -1,0 +1,52 @@
+---
+import Layout from '@/layouts/Layout.astro'
+import ResourceDetail from '@/components/pages/resources/ResourceDetail.vue'
+import { getResource, getRelatedResources } from '@/actions/resources'
+import { PIN_STATUS } from '@/types/database'
+import type { FullResource } from '@/types/domain/resource'
+import { userHasAccess } from '@/utils/userHasAccess'
+import { i18nDb } from '@/utils/i18nDb'
+import { CONFIG } from '@/config'
+import { localizeHref } from '@/paraglide/runtime.js'
+
+const { id } = Astro.params
+if (!id) {
+  return Astro.redirect(localizeHref('/404'))
+}
+
+const { data: resourceData, error } = await Astro.callAction(getResource, { id })
+if (error || !resourceData) {
+  return Astro.redirect(localizeHref('/404'))
+}
+
+const resource = resourceData as unknown as FullResource
+const canEdit = Astro.locals.user ? userHasAccess(Astro.locals.user, 'moderation') : false
+
+if (resource.status && resource.status !== PIN_STATUS.APPROVED && !canEdit) {
+  return Astro.redirect(localizeHref('/404'))
+}
+
+const { data: relatedData } = await Astro.callAction(getRelatedResources, {
+  id: resource.id,
+  categoryId: resource.category_id,
+  typologyId: resource.typology_id,
+  limit: 4,
+})
+
+const relatedResources = (relatedData ?? []) as FullResource[]
+const locale = Astro.locals.locale
+const pageTitle = i18nDb(resource.title, locale)
+const pageDescription = i18nDb(resource.description, locale) || undefined
+const pageImage = resource.images?.[0]?.url
+  ? `${CONFIG.images_url}pin-images/${resource.images[0].url}`
+  : undefined
+---
+
+<Layout title={pageTitle} description={pageDescription} image={pageImage} type="article">
+  <ResourceDetail
+    client:only="vue"
+    resource={resource}
+    relatedResources={relatedResources}
+    canEdit={canEdit}
+  />
+</Layout>

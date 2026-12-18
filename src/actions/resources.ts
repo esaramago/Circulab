@@ -88,23 +88,25 @@ export const getResource = defineAction({
     id: z.string(),
   }),
   handler: async (input: { id: string }, context) => {
-
-
-    debugger
     try {
       const { data, error } = await supabase.from('pins').select(`
         id,
         title,
         description,
         images,
+        status,
         category_id,
         characteristics_ids,
         category: category_id (
           id,
           name,
+          color,
+          icon,
           typology: typology_id (
             id,
-            name
+            name,
+            color,
+            has_category_color
           )
         ),
         location: locations (
@@ -148,16 +150,36 @@ export const getResource = defineAction({
         icon: ln.networks?.icon || null,
       })).filter((n) => n.slug)
 
+      const hasCategoryColor = data.category?.typology?.has_category_color !== false
+      const color = (hasCategoryColor && data.category?.color)
+        ? data.category.color
+        : (data.category?.typology?.color ?? null)
+
+      let characteristicsList: { id: string; name: any }[] = []
+      if (data.characteristics_ids && data.characteristics_ids.length > 0) {
+        const { data: charsData } = await supabase
+          .from('characteristics')
+          .select('id, name')
+          .in('id', data.characteristics_ids)
+        if (charsData) {
+          characteristicsList = charsData.map((c) => ({ id: c.id, name: c.name }))
+        }
+      }
+
       const resource = {
         id: data.id,
         title: data.title,
         description: data.description,
         images: data.images,
+        status: data.status,
         category: data.category?.name,
         category_id: data.category?.id || null,
         typology: data.category?.typology?.name,
         typology_id: data.category?.typology?.id || null,
+        color,
+        icon: data.category?.icon ?? null,
         characteristics_ids: data.characteristics_ids || [],
+        characteristics_list: characteristicsList,
         location: data.location?.name || '',
         location_id: data.location?.id || '',
         address: data.location?.address || '',
@@ -718,6 +740,120 @@ export const getNetworks = defineAction({
       console.error('[Action] getNetworks catch error:', error)
       throw new ActionError({
         message: error.message || m['resources.failed_get_networks']({}, { locale: context?.locals?.locale }),
+        code: 'INTERNAL_SERVER_ERROR'
+      })
+    }
+  }
+})
+
+const RELATED_SELECT = `
+  id,
+  title,
+  description,
+  images,
+  category_id,
+  category: category_id (
+    id,
+    name,
+    typology: typology_id (
+      id,
+      name
+    )
+  ),
+  location: locations (
+    name,
+    address,
+    postal_code
+  ),
+  coordinates: get_geojson
+`
+
+function mapRelatedResource(row: any): FullResource {
+  return {
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    images: row.images || [],
+    category: row.category?.name,
+    category_id: row.category?.id || null,
+    typology: row.category?.typology?.name,
+    typology_id: row.category?.typology?.id || null,
+    location: row.location?.name || '',
+    address: row.location?.address || '',
+    postal_code: row.location?.postal_code || '',
+    email: null,
+    phone: null,
+    phone_area_code: null,
+    coordinates: row.coordinates,
+  }
+}
+
+export const getRelatedResources = defineAction({
+  input: z.object({
+    id: z.string(),
+    categoryId: z.string().nullable().optional(),
+    typologyId: z.string().nullable().optional(),
+    limit: z.number().min(1).max(12).optional().default(4),
+  }),
+  handler: async (input, context) => {
+    try {
+      const results: FullResource[] = []
+      const excludedIds = new Set<string>([input.id])
+
+      if (input.categoryId) {
+        const { data: sameCategory, error: catError } = await supabase
+          .from('pins')
+          .select(RELATED_SELECT)
+          .or(`status.is.null,status.eq.${PIN_STATUS.APPROVED}`)
+          .eq('category_id', input.categoryId)
+          .neq('id', input.id)
+          .order('created_date', { ascending: false })
+          .limit(input.limit)
+
+        if (catError) {
+          console.error('[Action] getRelatedResources category error:', catError)
+        } else if (sameCategory) {
+          for (const row of sameCategory as any[]) {
+            excludedIds.add(row.id)
+            results.push(mapRelatedResource(row))
+          }
+        }
+      }
+
+      const remaining = input.limit - results.length
+      if (remaining > 0 && input.typologyId) {
+        const { data: catRows } = await supabase
+          .from('categories')
+          .select('id')
+          .eq('typology_id', input.typologyId)
+
+        const categoryIds = (catRows ?? []).map(c => c.id)
+        if (categoryIds.length > 0) {
+          const { data: sameTypology, error: typError } = await supabase
+            .from('pins')
+            .select(RELATED_SELECT)
+            .or(`status.is.null,status.eq.${PIN_STATUS.APPROVED}`)
+            .in('category_id', categoryIds)
+            .not('id', 'in', `(${Array.from(excludedIds).join(',')})`)
+            .order('created_date', { ascending: false })
+            .limit(remaining)
+
+          if (typError) {
+            console.error('[Action] getRelatedResources typology error:', typError)
+          } else if (sameTypology) {
+            for (const row of sameTypology as any[]) {
+              results.push(mapRelatedResource(row))
+            }
+          }
+        }
+      }
+
+      return results
+    } catch (error: any) {
+      if (error instanceof ActionError) throw error
+      console.error('[Action] getRelatedResources catch error:', error)
+      throw new ActionError({
+        message: error.message || m['resources.failed_get_resources']({}, { locale: context?.locals?.locale }),
         code: 'INTERNAL_SERVER_ERROR'
       })
     }

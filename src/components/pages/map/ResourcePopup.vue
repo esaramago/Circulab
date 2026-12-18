@@ -71,7 +71,12 @@ watch(() => props.resourceId, async () => {
 
           <ResourceSummary :resource="resource" />
 
-          <wa-button v-if="isCanEdit" appearance="outlined" :href="localizeHref(`/recursos/editar?id=${resource.id}`)">{{ isCanEdit ? m['map.edit']() : m['map.suggest_edit']() }}</wa-button>
+          <Grid gap="s" wrap>
+            <wa-button variant="primary" :href="localizeHref(`/recursos/${resource.id}`)">
+              {{ m['resources.view_details']() }}
+            </wa-button>
+            <wa-button v-if="isCanEdit" appearance="outlined" :href="localizeHref(`/recursos/editar?id=${resource.id}`)">{{ isCanEdit ? m['map.edit']() : m['map.suggest_edit']() }}</wa-button>
+          </Grid>
 
         </Grid>
       </template>

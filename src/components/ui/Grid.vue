@@ -1,5 +1,5 @@
 <template>
-  <component :is="props.tag" class="l-grid" :style="gridStyle" :class="[{ 'display-grid': columns }]">
+  <component :is="props.tag" class="l-grid" :style="gridStyle" :class="[{ 'display-grid': hasColumns }]">
     <slot></slot>
   </component>
 </template>
@@ -15,9 +15,14 @@ const props = withDefaults(defineProps<{
   justify?: 'start' | 'center' | 'end' | 'space-between' | 'space-around' | 'space-evenly'
   gap?: Spacing
   wrap?: boolean
-  columns?: string
+  columns?: string | number
 }>(), {
   tag: 'div',
+})
+
+const hasColumns = computed(() => {
+  if (props.columns === undefined || props.columns === null) return false
+  return String(props.columns).trim().length > 0
 })
 
 const gridStyle = computed<CSSProperties>(() => {
@@ -27,25 +32,26 @@ const gridStyle = computed<CSSProperties>(() => {
   if (props.justify) style['--justify'] = props.justify
   if (props.wrap) style['--wrap'] = props.wrap ? 'wrap' : 'nowrap'
   if (props.direction) style['--direction'] = props.direction
-  if (props.columns) {
-    style['--columns'] = getGridTemplateColumns(props.columns)
+  const templateColumns = getGridTemplateColumns(props.columns)
+  if (templateColumns) {
+    style['--columns'] = templateColumns
   }
   return style as CSSProperties
 })
 
-function getGridTemplateColumns(columns: string) {
-  if (!columns) return ''
+function getGridTemplateColumns(columns?: string | number): string {
+  if (columns === undefined || columns === null) return ''
 
-  let template = ''
-  if (columns.search(' ') > -1) {
-    // passing grid-template-columns
-    template = columns
-  } else {
-    // passing column width (example: 40rem)
-    template = `repeat(auto-fit, minmax(min(${columns}, 100%), 1fr))`
+  const value = String(columns).trim()
+  if (!value) return ''
+
+  if (/^\d+$/.test(value)) {
+    return `repeat(${value}, 1fr)`
   }
-
-  return template
+  if (/^(0|[\d.]+(px|rem|em|%|ch|vw|vh))$/.test(value)) {
+    return `repeat(auto-fit, minmax(min(${value}, 100%), 1fr))`
+  }
+  return value
 }
 
 </script>
@@ -68,6 +74,7 @@ function getGridTemplateColumns(columns: string) {
   --columns: 1fr;
   display: grid;
   grid-template-columns: var(--columns);
+  width: 100%;
 }
 </style>
 <style>
