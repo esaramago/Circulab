@@ -1,3 +1,9 @@
-.leaflet-container .leaflet-control-attribution {
-  padding-inline-end: 2rem;
+.leaflet-container {
+  .leaflet-control-attribution {
+    padding-inline-end: 2rem;
+  }
+  .leaflet-div-icon {
+    background: none;
+    border: none;
+  }
 }

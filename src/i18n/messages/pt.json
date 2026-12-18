@@ -311,7 +311,15 @@
 		"failed_add_resource": "Falha ao adicionar recurso",
 		"failed_delete_resource": "Falha ao eliminar recurso",
 		"failed_edit_resource": "Falha ao editar recurso",
-		"failed_get_networks": "Falha ao obter redes"
+		"failed_get_networks": "Falha ao obter redes",
+		"back_to_map": "Voltar ao mapa",
+		"share": "Partilhar",
+		"copy_link": "Copiar ligação",
+		"link_copied": "Ligação copiada",
+		"location_heading": "Localização",
+		"related_title": "Recursos relacionados",
+		"view_details": "Ver detalhes",
+    "detail_heading": "Detalhes"
 	},
 	"days": {
 		"sunday": "Domingo",
