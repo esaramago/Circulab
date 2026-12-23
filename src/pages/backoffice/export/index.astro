@@ -1,0 +1,126 @@
+---
+import Layout from '@/layouts/Layout.astro'
+import { fetchDB } from '@/utils/fetchDB'
+import { userHasAccess } from '@/utils/userHasAccess'
+import { localizeHref } from '@/paraglide/runtime.js'
+import Grid from '@/components/ui/Grid.vue'
+import Back from '@/components/ui/Back.vue'
+import { m } from '@/paraglide/messages.js'
+import { i18nDb } from '@/utils/i18nDb'
+
+const user = Astro.locals.user
+
+// Server-side security check
+if (!user || !userHasAccess(user, 'backoffice')) {
+  return Astro.redirect('/')
+}
+
+// Fetch categories with their typology for the filter form
+const { data: categoriesData } = await fetchDB('categories')
+  .select('id, name, typology:typologies(name)')
+  .order('name', { ascending: true })
+
+const categories = categoriesData || []
+
+// Group categories by typology
+const typologyGroups = new Map<string, { id: string, name: string }[]>()
+for (const category of categories) {
+  const typologyName = i18nDb(category.typology?.name) || '-'
+  const group = typologyGroups.get(typologyName) || []
+  group.push({ id: category.id, name: i18nDb(category.name) })
+  typologyGroups.set(typologyName, group)
+}
+---
+
+<script>
+  import '@awesome.me/webawesome/dist/components/card/card.js'
+  import '@awesome.me/webawesome/dist/components/button/button.js'
+  import '@awesome.me/webawesome/dist/components/checkbox/checkbox.js'
+  import '@awesome.me/webawesome/dist/components/icon/icon.js'
+</script>
+
+<Layout title={m['backoffice.export_title']()}>
+  <Grid direction="column" gap="l">
+    <div class="backoffice-page__nav">
+      <Back href={localizeHref('/backoffice')}>{m['backoffice.back_to_panel']()}</Back>
+    </div>
+
+    <Grid gap="l" direction="column">
+      <div>
+        <h2>{m['backoffice.export_title']()}</h2>
+        <p class="subtitle">{m['backoffice.export_subtitle']()}</p>
+      </div>
+
+      <wa-card>
+        {/* Native GET form: the browser downloads the CSV directly from the API route */}
+        <form method="get" action="/api/backoffice/export/pins">
+          <Grid direction="column" gap="l">
+            <h3>{m['backoffice.export_filter_by_category']()}</h3>
+            <p class="hint">{m['backoffice.export_no_filter_hint']()}</p>
+            {
+              [...typologyGroups.entries()].map(([typologyName, groupCategories]) => (
+                <div data-category-group>
+                  <wa-checkbox data-group-toggle>{typologyName}</wa-checkbox>
+                  <div class="category-list">
+                    {groupCategories.map((category) => (
+                      <wa-checkbox name="categories" value={category.id}>{category.name}</wa-checkbox>
+                    ))}
+                  </div>
+                </div>
+              ))
+            }
+            <div>
+              <wa-button type="submit">
+                {m['backoffice.export_download_csv']()}
+                <wa-icon name="download" slot="suffix"></wa-icon>
+              </wa-button>
+            </div>
+          </Grid>
+        </form>
+      </wa-card>
+    </Grid>
+  </Grid>
+</Layout>
+
+<style>
+  .hint {
+    color: var(--wa-color-text-quiet);
+  }
+  .category-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--wa-space-s) var(--wa-space-l);
+    margin-block-start: var(--wa-space-s);
+    margin-inline-start: var(--wa-space-l);
+  }
+</style>
+
+<script is:inline data-astro-rerun>
+  function setupCategoryGroups() {
+    document.querySelectorAll('[data-category-group]').forEach((group) => {
+      const toggle = group.querySelector('[data-group-toggle]')
+      const checkboxes = Array.from(group.querySelectorAll('wa-checkbox[name="categories"]'))
+      if (!toggle || checkboxes.length === 0) return
+
+      const syncToggle = () => {
+        const checkedCount = checkboxes.filter((checkbox) => checkbox.checked).length
+        toggle.indeterminate = checkedCount > 0 && checkedCount < checkboxes.length
+        toggle.checked = checkedCount === checkboxes.length
+      }
+
+      toggle.addEventListener('change', () => {
+        checkboxes.forEach((checkbox) => {
+          checkbox.checked = toggle.checked
+        })
+      })
+
+      checkboxes.forEach((checkbox) => {
+        checkbox.addEventListener('change', syncToggle)
+      })
+
+      syncToggle()
+    })
+  }
+
+  setupCategoryGroups()
+</script>
